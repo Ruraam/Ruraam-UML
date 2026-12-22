@@ -1,0 +1,48 @@
+{
+  "variant": "K3-4",
+  "status": "blocked",
+  "date_utc": "2026-12-22",
+  "source": {
+    "repo": "zalexdev/linux-um-arm64",
+    "commit": "32e5e10b81d8882bdaf77b71e4106a941840c750",
+    "linux_version": "7.2.0-rc4"
+  },
+  "patches": [
+    {
+      "file": "patches/uml/functional/0001-cpu-accounting-k1bis.patch",
+      "sha256": "56f5393b6628cd5aebb4b05641380181f27245fce028c0fe202841adf5d2fc40"
+    }
+  ],
+  "config": {
+    "target_sha256": "6cb0aed89b78af279abef1319d5accac525c68b74d5daaa6e0dbedf7be881ddb",
+    "partial_sha256": "394b600dfed4e471ceda808ff262d5c9557b47b46bd67254bf820e1ff3b20287",
+    "probe_delta": [
+      "AS_HAS_NON_CONST_ULEB128",
+      "CC_CAN_LINK",
+      "PAHOLE_VERSION",
+      "RUSTC_HAS_FILE_AS_C_STR",
+      "RUSTC_HAS_FILE_WITH_NUL",
+      "RUSTC_HAS_SPAN_FILE",
+      "RUSTC_HAS_UNNECESSARY_TRANSMUTES",
+      "RUSTC_LLVM_MAJOR_VERSION",
+      "RUSTC_LLVM_VERSION",
+      "RUSTC_VERSION"
+    ]
+  },
+  "toolchain": {
+    "ndk": "27.0.12077973",
+    "ndk_archive_sha1_official": "5e5cd517bdb98d7e0faf2c494a3041291e71bdcc",
+    "ndk_archive_sha256_local": "2f17eb8bcbfdc40201c0b36e9a70826fcd2524ab7a2a235e2c71186c302da1dc",
+    "ndk_host_prebuilt": "linux-x86_64",
+    "clang": "Android (12027248, +pgo, +bolt, +lto, +mlgo) clang version 18.0.1",
+    "lld": "LLD 18.0.1"
+  },
+  "host": {
+    "arch": "aarch64",
+    "kernel": "6.1.157-android14-11",
+    "binfmt_misc": false,
+    "emulation": "qemu-x86_64 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+  },
+  "blocker": "The pinned NDK ships only linux-x86_64 host tools. They run under qemu-x86_64 for compilation, but clang re-executes itself for -cc1 (notably for every .S input) and qemu-user cannot execute a guest ELF again without binfmt_misc, which is not mounted and cannot be mounted in the Android app sandbox. The link probes (CC_CAN_LINK) fail for the same reason, so the target configuration is not reproduced byte for byte either.",
+  "artifacts": null
+}

@@ -1,0 +1,9 @@
+{
+  "package": "ndk;27.0.12077973",
+  "archive": "android-ndk-r27-linux.zip",
+  "source": "https://dl.google.com/android/repository/android-ndk-r27-linux.zip",
+  "size": 663957918,
+  "sha1_official": "5e5cd517bdb98d7e0faf2c494a3041291e71bdcc",
+  "sha256_local": "2f17eb8bcbfdc40201c0b36e9a70826fcd2524ab7a2a235e2c71186c302da1dc",
+  "verified": "SHA-1 matches the Android SDK repository manifest (repository2-3.xml), checked 2026-12-22; SHA-256 computed locally"
+}

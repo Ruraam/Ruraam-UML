@@ -2,12 +2,21 @@
 
 ## Provenance
 
-- Kernel base: Linux User-Mode Linux, ARM64. Exact upstream source
-  and pinned commit for each variant (K3-4, K2, K5) are recorded in
-  `provenance/` — to be filled by the Phase 0 audit, not guessed.
-- The full kernel tree is not vendored in this repository. Every
-  deviation from the pinned base lives in `patches/`, one patch per
-  file, with purpose, risk and origin in its header.
+- Kernel base: `https://github.com/zalexdev/linux-um-arm64`, branch `um-arm64`,
+  commit `32e5e10b81d8882bdaf77b71e4106a941840c750` (Linux 7.2.0-rc4). The
+  branch HEAD was still that commit when checked on 2026-12-22.
+- K3-4 reference: target configuration
+  `6cb0aed89b78af279abef1319d5accac525c68b74d5daaa6e0dbedf7be881ddb`
+  (`configs/K3.config`), functional patch
+  `56f5393b6628cd5aebb4b05641380181f27245fce028c0fe202841adf5d2fc40`,
+  historical kernel SHA-256
+  `63a154068fb11a29bbea075607f76191a0372485bb6b55bb7f7f9faad7f8a0c9`.
+- K2 and K5 provenance is kept in `provenance/` when published. K5 is deferred
+  until G2 ends and its toolchain is clarified.
+- The full kernel tree is not vendored in this repository. Every deviation from
+  the pinned base lives in `patches/`, classified as `functional/` or
+  `optimization/`; patch metadata (purpose, risk, origin) is in
+  `patches/uml/README.md` so the patch bytes stay verifiable.
 
 ## Contributions and local fixes
 
