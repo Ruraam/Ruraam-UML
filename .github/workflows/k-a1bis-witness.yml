@@ -91,6 +91,7 @@ jobs:
           # this path. Mapping both trees there removes the source-path
           # difference and lets the Build ID comparison say whether it holds.
           NORMALIZE_PREFIX_TO: /home/runner/work/DebAI-Launcher/DebAI-Launcher/kernel
+          NORMALIZE_FILE_MAP: 0
         run: |
           scripts/build-k3.sh --src src3 --out out3 --ndk android-ndk-r27 --jobs "$(nproc)" --normalize
 
@@ -103,6 +104,7 @@ jobs:
           # this path. Mapping both trees there removes the source-path
           # difference and lets the Build ID comparison say whether it holds.
           NORMALIZE_PREFIX_TO: /home/runner/work/DebAI-Launcher/DebAI-Launcher/kernel
+          NORMALIZE_FILE_MAP: 0
         run: |
           scripts/build-k3.sh --src src4 --out out4 --ndk android-ndk-r27 --jobs "$(nproc)" --normalize
 

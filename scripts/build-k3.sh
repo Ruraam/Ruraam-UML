@@ -125,7 +125,13 @@ if [ "$normalize" = 1 ]; then
 	# is passed explicitly so the debug mapping is stated, not implied.
 	norm_from="${NORMALIZE_PREFIX_FROM:-$src}"
 	norm_to="${NORMALIZE_PREFIX_TO:-/build/ruraam-uml}"
-	norm_flags="-ffile-prefix-map=$norm_from=$norm_to -fdebug-prefix-map=$norm_from=$norm_to"
+	if [ "${NORMALIZE_FILE_MAP:-1}" = 1 ]; then
+		norm_flags="-ffile-prefix-map=$norm_from=$norm_to -fdebug-prefix-map=$norm_from=$norm_to"
+	else
+		# Debug-only variant: no -fmacro-prefix-map, so __FILE__ strings are
+		# left untouched (the file map was observed to strip "./" from them).
+		norm_flags="-fdebug-prefix-map=$norm_from=$norm_to"
+	fi
 	export KCFLAGS="$norm_flags ${KCFLAGS:-}"
 	export KAFLAGS="$norm_flags ${KAFLAGS:-}"
 	export KCPPFLAGS="$norm_flags ${KCPPFLAGS:-}"
