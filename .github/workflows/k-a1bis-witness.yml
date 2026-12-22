@@ -7,6 +7,14 @@ name: K-A1bis witness (x86-64)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/k-a1-reproduction
+    paths:
+      - .github/workflows/k-a1bis-witness.yml
+      - scripts/build-k3.sh
+      - configs/K3.config
+      - patches/uml/**
 
 permissions:
   contents: read
