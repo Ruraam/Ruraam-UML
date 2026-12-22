@@ -165,6 +165,14 @@ bison_ver=$(bison --version | head -1)
 bc_ver=$(bc --version | head -1)
 patch_ver=$(patch --version | head -1)
 utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+uname_s=$(uname -a)
+distro=$(sed -n 's/^PRETTY_NAME="\(.*\)"/\1/p' /etc/os-release 2>/dev/null | head -1)
+host_arch=$(uname -m)
+host_cpus=$(nproc)
+locale_s=$(locale 2>/dev/null | head -3 | tr '\n' ';' || true)
+python_v=$(python3 --version 2>&1)
+binutils_v=$(ld --version 2>/dev/null | head -1 || true)
+pahole_v=$(pahole --version 2>/dev/null | head -1 || echo absent)
 
 python3 - "$out/provenance.json" <<PY
 import json, sys
@@ -199,6 +207,16 @@ p = {
     "bc": "$bc_ver",
     "patch": "$patch_ver",
     "target": "aarch64-linux-android30"
+  },
+  "host": {
+    "uname": "$uname_s",
+    "distribution": "$distro",
+    "arch": "$host_arch",
+    "cpus": $host_cpus,
+    "locale": "$locale_s",
+    "python": "$python_v",
+    "binutils_ld": "$binutils_v",
+    "pahole": "$pahole_v"
   },
   "build": {
     "command": "make ARCH=um SUBARCH=arm64 LLVM=1 CLANG_TARGET_FLAGS_arm64=aarch64-linux-android30 CC=<clang-no-pie> HOSTCC=clang HOSTCXX=clang++ KBUILD_LDFLAGS=-z norelro -j$jobs linux",
