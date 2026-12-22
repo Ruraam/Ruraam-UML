@@ -43,8 +43,13 @@ config_file=$repo/configs/K3.config
 
 [ -d "$src" ] || die "source tree not found: $src"
 [ -d "$ndk" ] || die "NDK not found: $ndk"
-[ ! -e "$out/.config" ] || die "output directory already contains a build: $out"
+# make changes into the source tree, so every path handed to it must be
+# absolute (a relative --out broke CC=<out>/clang-no-pie in CI).
 mkdir -p "$out"
+out=$(cd "$out" && pwd)
+src=$(cd "$src" && pwd)
+ndk=$(cd "$ndk" && pwd)
+[ ! -e "$out/.config" ] || die "output directory already contains a build: $out"
 
 # --- source provenance -------------------------------------------------------
 if [ -d "$src/.git" ] || [ -f "$src/.git" ]; then
