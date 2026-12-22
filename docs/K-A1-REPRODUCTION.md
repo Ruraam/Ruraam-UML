@@ -258,27 +258,39 @@ Chaque `provenance.json` contient déjà : noyau et distribution de l'hôte, arc
 
 ### 14.4 Témoin x86-64 (GitHub Actions)
 
-Deux runs complets du workflow `k-a1bis-witness.yml`, avec le NDK 27 vérifié et la configuration appliquée strictement :
+Plusieurs runs du workflow `k-a1bis-witness.yml`, avec le NDK 27 vérifié et la configuration appliquée strictement. Le dernier (`51131183684`) fait quatre builds : deux bruts et deux normalisés (horodatage historique exact `Sun Dec 20 20:03:47 UTC 2026`, utilisateur `runner`, host `runnervmee2he`, `SOURCE_DATE_EPOCH` correspondant).
 
-| | build 1 | build 2 | historique K3-4 |
-|---|---|---|---|
-| SHA-256 du noyau | `6204b274…cf00` | `c5a7f7c3…2c04` | `63a15406…a0c9` |
-| Taille | 9 169 320 o | 9 169 320 o | 9 169 320 o |
-| `text` / `data` / `bss` | 6 823 768 / 1 573 344 / 629 004 | idem | idem |
-| `.config` | `6cb0aed8…1ddb` | `6cb0aed8…1ddb` | `6cb0aed8…1ddb` |
-| `stub_exe` | `27273efe…0f55` | `27273efe…0f55` | `27273efe…0f55` |
-| Version | `… #1 SMP Tue Dec 22 16:34:39 UTC 2026` | `… #1 SMP Tue Dec 22 16:37:42 UTC 2026` | `… #1 SMP Sun Dec 20 20:03:47 UTC 2026` |
+| | brut 1 | brut 2 | normalisé 1 | normalisé 2 | historique K3-4 |
+|---|---|---|---|---|---|
+| SHA-256 du noyau | `52023138…5427` | `7f88f70b…faa6` | `e663e9a2…b4ad` | `93ff90b3…06ea` | `63a15406…a0c9` |
+| Taille | 9 169 320 o | idem | idem | idem | idem |
+| `text`/`data`/`bss` | 6 823 768 / 1 573 344 / 629 004 | idem | idem | idem | idem |
+| `.config` | `6cb0aed8…1ddb` | idem | idem | idem | `6cb0aed8…1ddb` |
+| `stub_exe` | `27273efe…0f55` | idem | idem | idem | `27273efe…0f55` |
 
-**VÉRIFIÉ** : la configuration cible est reproduite octet pour octet sur un hôte x86-64 avec le NDK 27, et le stub est identique au binaire historique. Les deux noyaux ont exactement la taille et les sections de l'historique. Le diff des chaînes entre les deux builds ne contient que 10 lignes, toutes des horodatages : la ligne `Linux version` et trois en-têtes cpio de l'initramfs. Aucun chemin absolu, aucun nom de symbole, aucune autre chaîne ne diffère. Un run antérieur (`51106689898`) avait donné deux autres hashes (`13fd7745…`, `52af82f0…`), ce qui confirme que la variabilité entre runs est l'horodatage.
+**VÉRIFIÉ** :
 
-**Reste à faire** : l'expérience normalisée (horodatage et `SOURCE_DATE_EPOCH` fixés aux valeurs de l'historique, utilisateur `runner`, host `runnervmee2he`) est en cours pour vérifier si les deux builds normalisés deviennent identiques et si `63a15406…a0c9` est reproduit. Ce témoin ne remplace pas les deux builds de l'i7-860 exigés par le lot.
+- la configuration cible est reproduite **octet pour octet** sur un hôte x86-64 avec le NDK 27, et le stub est identique au binaire historique ;
+- la taille et les sections (`text`/`data`/`bss`) sont exactement celles de l'historique ;
+- **build brut contre historique** : `.text`, `.init.text`, `.exit.text`, `.eh_frame`, `.notes`, `.got`, `__param` et `.eh_frame_hdr` sont identiques. Seuls `.rodata` et `.data` diffèrent. Le diff de `.rodata` par blocs de 64 octets donne 17 609 blocs identiques sur 17 610 : un seul bloc diffère, celui de la chaîne d'horodatage. `.data` diffère de 20 octets, la note GNU Build ID logée à l'offset `0x6d0210` ;
+- **paire normalisée** : toutes les sections sont identiques sauf `.data`, encore les 20 octets du Build ID. Le Build ID est calculé par LLD sur le contenu non strippé, qui contient les chemins absolus de debug : c'est la dernière source de non-déterminisme entre deux builds par ailleurs identiques ;
+- **normalisé contre historique** : le noyau normalisé n'est pas identique à l'historique. `.text` diffère de 353 octets répartis en 199 petits groupes, cohérents avec un décalage de 32 octets de données référencées (exemple : `add x1, x1, #0x340` contre `#0x320`), et `.rodata` diffère. `.eh_frame`, `.notes`, `.got` et `.exit.text` restent identiques ;
+- plusieurs runs donnent des hashes différents (`13fd7745…`/`52af82f0…`, `6204b274…`/`c5a7f7c3…`, `c3594d74…`/`dfcdedc6…`), ce qui confirme la variabilité d'horodatage entre runs.
+
+**Attribution** : l'écart entre deux builds est dominé par l'horodatage, puis par le Build ID. L'écart résiduel avec l'historique après normalisation n'est **pas attribué** : il pourrait venir de l'ordre des objets, d'un état de source non enregistré ou d'un chemin de build différent. Aucune conclusion n'est tirée sans une comparaison objet par objet.
+
+**Référence historique utilisée** : `/root/work/b18/k3/linux` (`63a15406…`), vérifiée. La copie `/root/work/bkernel-uml/kernels/K3/linux` a été modifiée par un autre processus pendant la session ; elle n'est plus une référence fiable et n'a pas été touchée.
+
+**Pour obtenir deux builds strictement identiques** : il faut fixer le chemin absolu de l'arbre source (ou passer `-ffile-prefix-map`/`-fdebug-prefix-map`, ce qui est une option de compilation à décider explicitement). La normalisation d'environnement seule ne suffit pas.
+
+Ce témoin ne remplace pas les deux builds de l'i7-860 exigés par le lot.
 
 ### 14.5 Verdicts K-A1bis
 
 | | Verdict |
 |---|---|
-| (a) reproductibilité entre les deux builds i7-860 | **EN ATTENTE** — accès à l'i7-860 non disponible ; témoin CI en cours |
-| (b) fidélité à `63a15406…a0c9` | **EN ATTENTE** |
+| (a) reproductibilité entre les deux builds i7-860 | **EN ATTENTE** — accès à l'i7-860 non disponible. Le témoin x86-64 montre deux paires non identiques (brute et normalisée), cette dernière ne différant que par le Build ID dérivé des chemins. |
+| (b) fidélité à `63a15406…a0c9` | **EN ATTENTE** pour le verdict du lot. Témoin x86-64 : configuration et stub identiques, toutes les sections identiques sauf `.rodata` (horodatage) et `.data` (Build ID) pour le build brut ; identité binaire non atteinte. |
 | (c) équivalence fonctionnelle | **PROTOCOLE SEULEMENT**, §9 |
 
 Rien n'est revendiqué avant les résultats de l'i7-860. Décision finale à Rom.
