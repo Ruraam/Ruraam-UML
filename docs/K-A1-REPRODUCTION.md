@@ -256,7 +256,24 @@ Chaque `provenance.json` contient déjà : noyau et distribution de l'hôte, arc
 
 - `8bb6eb1` : `--src`, `--out` et `--ndk` sont canonicalisés en chemins absolus avant que `make` n'entre dans l'arbre source. Le premier run témoin (`51103583132`) a échoué avec `C compiler 'out1/clang-no-pie' not found` : `CC` était un chemin relatif résolu depuis `src1`, pas depuis le répertoire d'invocation. Aucune autre modification n'a été faite ; le correctif ne change ni code ni configuration du noyau.
 
-### 14.4 Verdicts K-A1bis
+### 14.4 Témoin x86-64 (GitHub Actions)
+
+Deux runs complets du workflow `k-a1bis-witness.yml`, avec le NDK 27 vérifié et la configuration appliquée strictement :
+
+| | build 1 | build 2 | historique K3-4 |
+|---|---|---|---|
+| SHA-256 du noyau | `6204b274…cf00` | `c5a7f7c3…2c04` | `63a15406…a0c9` |
+| Taille | 9 169 320 o | 9 169 320 o | 9 169 320 o |
+| `text` / `data` / `bss` | 6 823 768 / 1 573 344 / 629 004 | idem | idem |
+| `.config` | `6cb0aed8…1ddb` | `6cb0aed8…1ddb` | `6cb0aed8…1ddb` |
+| `stub_exe` | `27273efe…0f55` | `27273efe…0f55` | `27273efe…0f55` |
+| Version | `… #1 SMP Tue Dec 22 16:34:39 UTC 2026` | `… #1 SMP Tue Dec 22 16:37:42 UTC 2026` | `… #1 SMP Sun Dec 20 20:03:47 UTC 2026` |
+
+**VÉRIFIÉ** : la configuration cible est reproduite octet pour octet sur un hôte x86-64 avec le NDK 27, et le stub est identique au binaire historique. Les deux noyaux ont exactement la taille et les sections de l'historique. Le diff des chaînes entre les deux builds ne contient que 10 lignes, toutes des horodatages : la ligne `Linux version` et trois en-têtes cpio de l'initramfs. Aucun chemin absolu, aucun nom de symbole, aucune autre chaîne ne diffère. Un run antérieur (`51106689898`) avait donné deux autres hashes (`13fd7745…`, `52af82f0…`), ce qui confirme que la variabilité entre runs est l'horodatage.
+
+**Reste à faire** : l'expérience normalisée (horodatage et `SOURCE_DATE_EPOCH` fixés aux valeurs de l'historique, utilisateur `runner`, host `runnervmee2he`) est en cours pour vérifier si les deux builds normalisés deviennent identiques et si `63a15406…a0c9` est reproduit. Ce témoin ne remplace pas les deux builds de l'i7-860 exigés par le lot.
+
+### 14.5 Verdicts K-A1bis
 
 | | Verdict |
 |---|---|
