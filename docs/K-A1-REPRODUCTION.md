@@ -185,3 +185,77 @@ Aucun binaire n'est livré : aucun n'a été produit. Aucune fusion, aucun tag, 
 Le lot K-A1 s'arrête sur un échec d'assertion d'environnement, conformément à la consigne : la toolchain épinglée ne peut pas être exécutée complètement sur cet hôte, et la configuration cible n'est pas reproduite octet pour octet. Les fichiers de structure, la configuration, le patch, le script et la provenance de la toolchain sont livrés ; le rapport ne revendique aucune reproduction.
 
 Décision à Rom : exécuter K-A1 sur un hôte x86-64, autoriser l'expérience native clang 19, ou arrêter ici.
+
+---
+
+## 14. K-A1bis — exécution sur l'hôte i7-860
+
+### 14.1 État de la session
+
+Rom a donné le GO pour exécuter K-A1bis sur son PC i7-860 (x86-64). **Cet agent tourne dans la session du téléphone** (`uname -m` : aarch64, Debian sous proot Android) et n'a aucun accès à l'i7-860 : `omalauncher devices` renvoie une liste vide, `~/.ssh` ne contient ni configuration ni clé, et aucun autre canal vers ce PC n'est configuré. Aucune commande n'a donc été exécutée sur l'i7-860, et je n'invente ni connexion ni résultat.
+
+Un run GitHub Actions x86-64 a été lancé comme **témoin croisé** (run `51103583132`, workflow `k-a1bis-witness.yml`) : il exerce exactement `scripts/build-k3.sh` sur un runner x86-64 avec le NDK épinglé. Il ne remplace pas les deux builds indépendants de l'i7-860 et n'est pas une condition de réussite du lot. Son résultat est rapporté séparément dès qu'il est disponible.
+
+### 14.2 Protocole exact à exécuter sur l'i7-860
+
+Prérequis à valider par Rom avant toute installation (rien n'est installé automatiquement) : `build-essential git curl unzip python3 flex bison bc libssl-dev libelf-dev dwarves cpio patch gcc-aarch64-linux-gnu libc6-dev-arm64-cross`, au moins 20 Gio libres, et le NDK 27.0.12077973.
+
+```sh
+# 0. Identité de l'hôte, à joindre au manifeste
+uname -a; cat /etc/os-release | head -2; nproc; locale | head -3
+make --version | head -1; ld --version | head -1; pahole --version; python3 --version
+
+# 1. Toolchain épinglée et vérifiée
+curl -fL --retry 5 https://dl.google.com/android/repository/android-ndk-r27-linux.zip -o ndk.zip
+echo "5e5cd517bdb98d7e0faf2c494a3041291e71bdcc  ndk.zip" | sha1sum -c -
+unzip -q ndk.zip
+NDK=$PWD/android-ndk-r27
+PATH=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
+export PATH NDK
+export NDK_ARCHIVE_SHA256=2f17eb8bcbfdc40201c0b36e9a70826fcd2524ab7a2a235e2c71186c302da1dc
+
+# 2. Deux arbres sources indépendants, même commit épinglé
+for n in 1 2; do
+  git clone --no-checkout https://github.com/zalexdev/linux-um-arm64.git work/src$n
+  git -C work/src$n checkout 32e5e10b81d8882bdaf77b71e4106a941840c750
+done
+
+# 3. Deux compilations brutes indépendantes (aucun cache ; désactiver ccache si présent)
+export CCACHE_DISABLE=1
+scripts/build-k3.sh --src work/src1 --out work/raw/build1 --ndk "$NDK" --jobs 8
+scripts/build-k3.sh --src work/src2 --out work/raw/build2 --ndk "$NDK" --jobs 8
+
+# 4. Normalisation dans des arbres neufs, aux mêmes chemins que les bruts
+for n in 1 2; do
+  rm -rf work/src$n
+  git clone --no-checkout https://github.com/zalexdev/linux-um-arm64.git work/src$n
+  git -C work/src$n checkout 32e5e10b81d8882bdaf77b71e4106a941840c750
+  scripts/build-k3.sh --src work/src$n --out work/norm/build$n --ndk "$NDK" --jobs 8 --normalize
+done
+
+# 5. Comparaisons (jamais d'écrasement des bruts)
+sha256sum work/raw/build*/linux work/norm/build*/linux
+sha256sum work/raw/build*/stub_exe work/norm/build*/stub_exe
+diff -u work/raw/build1/.config work/raw/build2/.config && echo configs-identiques
+cat work/raw/build1/provenance.json work/raw/build2/provenance.json
+```
+
+Interprétation prévue :
+
+- `raw1` contre `raw2` : verdict (a) tel quel, avec les sources de non-déterminisme par défaut de l'hôte (horodatage, `root@host`, chemins absolus, Build ID).
+- `raw1` contre `norm1` : effet isolé de l'horodatage, de l'utilisateur et du hostname, à **chemin identique**.
+- `norm1` contre `norm2` : effet résiduel des chemins absolus et de tout autre écart, à environnement normalisé.
+- Si `norm1` diffère de `norm2`, une cinquième compilation normalisée à chemin identique à `norm1` est nécessaire pour distinguer un effet de chemin d'un non-déterminisme résiduel. À décider par Rom.
+- La normalisation d'environnement ne peut pas corriger les chemins absolus ni la sonde `CC_CAN_LINK` ; si un chemin de build commun est nécessaire, il faut le décider explicitement (ce serait une option de build, pas une simple variable d'environnement).
+
+Chaque `provenance.json` contient déjà : noyau et distribution de l'hôte, architecture, nombre de CPU, locale, versions de make, binutils `ld`, pahole, python, flex, bison, bc, patch, clang et LLD, parallélisme `-j`, horodatage et variables de normalisation. Les artefacts bruts et normalisés restent dans des répertoires distincts.
+
+### 14.3 Verdicts K-A1bis
+
+| | Verdict |
+|---|---|
+| (a) reproductibilité entre les deux builds i7-860 | **EN ATTENTE** — accès à l'i7-860 non disponible ; témoin CI en cours |
+| (b) fidélité à `63a15406…a0c9` | **EN ATTENTE** |
+| (c) équivalence fonctionnelle | **PROTOCOLE SEULEMENT**, §9 |
+
+Rien n'est revendiqué avant les résultats de l'i7-860. Décision finale à Rom.
