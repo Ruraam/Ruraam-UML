@@ -200,6 +200,8 @@ Un run GitHub Actions x86-64 a été lancé comme **témoin croisé** (run `5110
 
 Prérequis à valider par Rom avant toute installation (rien n'est installé automatiquement) : `build-essential git curl unzip python3 flex bison bc libssl-dev libelf-dev dwarves cpio patch gcc-aarch64-linux-gnu libc6-dev-arm64-cross`, au moins 20 Gio libres, et le NDK 27.0.12077973.
 
+Attention à l'identité octet pour octet de la configuration : même avec le NDK correct, `PAHOLE_VERSION` et les symboles `RUSTC_*` sont des métadonnées de l'hôte. La cible `6cb0aed8…` porte `PAHOLE_VERSION=131` et des valeurs rustc précises ; si l'i7-860 a un `pahole` ou un `rustc` différents, l'assertion stricte échouera et le script listera exactement ces symboles. Ce serait un écart de métadonnées, pas une option de noyau, mais il empêcherait de dire « config identique ». Rom doit décider à l'avance s'il accepte ce delta explicite ou exige l'installation des versions correspondantes.
+
 ```sh
 # 0. Identité de l'hôte, à joindre au manifeste
 uname -a; cat /etc/os-release | head -2; nproc; locale | head -3
