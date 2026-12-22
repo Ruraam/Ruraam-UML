@@ -179,68 +179,81 @@ python_v=$(python3 --version 2>&1)
 binutils_v=$(ld --version 2>/dev/null | head -1 || true)
 pahole_v=$(pahole --version 2>/dev/null | head -1 || echo absent)
 
-python3 - "$out/provenance.json" <<PY
-import json, sys
+PROV_VARIANT=K3-4 \
+PROV_SRC="$src" PROV_PIN="$PIN" PROV_PATCH_SHA="$PATCH_SHA" \
+PROV_CONFIG_SHA="$CONFIG_SHA" PROV_FINAL_CONFIG="$final_config" PROV_CONFIG_DELTA="$config_delta" \
+PROV_NDK_REV="$NDK_REV" PROV_NDK_ARCHIVE_SHA="${NDK_ARCHIVE_SHA256:-}" PROV_NDK_DIR="$ndk" \
+PROV_CLANG="$clang_ver" PROV_LLD="$lld_ver" PROV_MAKE="$make_ver" PROV_FLEX="$flex_ver" \
+PROV_BISON="$bison_ver" PROV_BC="$bc_ver" PROV_PATCH="$patch_ver" \
+PROV_UNAME="$uname_s" PROV_DISTRO="$distro" PROV_ARCH="$host_arch" PROV_CPUS="$host_cpus" \
+PROV_LOCALE="$locale_s" PROV_PYTHON="$python_v" PROV_BINUTILS="$binutils_v" PROV_PAHOLE="$pahole_v" \
+PROV_JOBS="$jobs" PROV_NORMALIZE="$normalize" PROV_HOSTCC="${HOSTCC_CMD:-clang}" PROV_HOSTCXX="${HOSTCXX_CMD:-clang++}" \
+PROV_KB_T="${KBUILD_BUILD_TIMESTAMP:-}" PROV_KB_U="${KBUILD_BUILD_USER:-}" PROV_KB_H="${KBUILD_BUILD_HOST:-}" \
+PROV_UTC="$utc" PROV_KERNEL_SHA="$kernel_sha" PROV_STUB_SHA="$stub_sha" \
+PROV_KERNEL_SIZE="$kernel_size" PROV_STUB_SIZE="$stub_size" PROV_REF_SHA="$REFERENCE_KERNEL_SHA" \
+python3 - "$out/provenance.json" <<'PY'
+import json, os, sys
+e = os.environ
 p = {
-  "variant": "K3-4",
+  "variant": e["PROV_VARIANT"],
   "source": {
     "repo": "zalexdev/linux-um-arm64",
-    "commit": "$PIN",
+    "commit": e["PROV_PIN"],
     "linux_version": "7.2.0-rc4",
-    "tree": "$src"
+    "tree": e["PROV_SRC"]
   },
   "patches": [{
     "file": "patches/uml/functional/0001-cpu-accounting-k1bis.patch",
-    "sha256": "$PATCH_SHA",
+    "sha256": e["PROV_PATCH_SHA"],
     "class": "functional"
   }],
   "config": {
     "file": "configs/K3.config",
-    "sha256": "$CONFIG_SHA",
-    "final_sha256": "$final_config",
-    "probe_delta": "$config_delta"
+    "sha256": e["PROV_CONFIG_SHA"],
+    "final_sha256": e["PROV_FINAL_CONFIG"],
+    "probe_delta": e["PROV_CONFIG_DELTA"]
   },
   "toolchain": {
-    "ndk": "$NDK_REV",
-    "ndk_archive_sha256": "${NDK_ARCHIVE_SHA256:-}",
-    "ndk_source_properties": "$ndk/source.properties",
-    "clang": "$clang_ver",
-    "lld": "$lld_ver",
-    "make": "$make_ver",
-    "flex": "$flex_ver",
-    "bison": "$bison_ver",
-    "bc": "$bc_ver",
-    "patch": "$patch_ver",
+    "ndk": e["PROV_NDK_REV"],
+    "ndk_archive_sha256": e["PROV_NDK_ARCHIVE_SHA"],
+    "ndk_source_properties": e["PROV_NDK_DIR"] + "/source.properties",
+    "clang": e["PROV_CLANG"],
+    "lld": e["PROV_LLD"],
+    "make": e["PROV_MAKE"],
+    "flex": e["PROV_FLEX"],
+    "bison": e["PROV_BISON"],
+    "bc": e["PROV_BC"],
+    "patch": e["PROV_PATCH"],
     "target": "aarch64-linux-android30"
   },
   "host": {
-    "uname": "$uname_s",
-    "distribution": "$distro",
-    "arch": "$host_arch",
-    "cpus": $host_cpus,
-    "locale": "$locale_s",
-    "python": "$python_v",
-    "binutils_ld": "$binutils_v",
-    "pahole": "$pahole_v"
+    "uname": e["PROV_UNAME"],
+    "distribution": e["PROV_DISTRO"],
+    "arch": e["PROV_ARCH"],
+    "cpus": int(e["PROV_CPUS"]),
+    "locale": e["PROV_LOCALE"],
+    "python": e["PROV_PYTHON"],
+    "binutils_ld": e["PROV_BINUTILS"],
+    "pahole": e["PROV_PAHOLE"]
   },
   "build": {
-    "command": "make ARCH=um SUBARCH=arm64 LLVM=1 CLANG_TARGET_FLAGS_arm64=aarch64-linux-android30 CC=<clang-no-pie> HOSTCC=clang HOSTCXX=clang++ KBUILD_LDFLAGS=-z norelro -j$jobs linux",
-    "jobs": $jobs,
-    "normalized": $([ "$normalize" = 1 ] && echo true || echo false),
-    "hostcc": "${HOSTCC_CMD:-clang}",
-    "hostcxx": "${HOSTCXX_CMD:-clang++}",
-    "kbuild_build_timestamp": "${KBUILD_BUILD_TIMESTAMP:-}",
-    "kbuild_build_user": "${KBUILD_BUILD_USER:-}",
-    "kbuild_build_host": "${KBUILD_BUILD_HOST:-}",
-    "date_utc": "$utc"
+    "command": "make ARCH=um SUBARCH=arm64 LLVM=1 CLANG_TARGET_FLAGS_arm64=aarch64-linux-android30 CC=<clang-no-pie> HOSTCC=<hostcc> HOSTCXX=<hostcxx> KBUILD_LDFLAGS=-z norelro -j<jobs> linux",
+    "jobs": int(e["PROV_JOBS"]),
+    "normalized": e["PROV_NORMALIZE"] == "1",
+    "hostcc": e["PROV_HOSTCC"],
+    "hostcxx": e["PROV_HOSTCXX"],
+    "kbuild_build_timestamp": e["PROV_KB_T"],
+    "kbuild_build_user": e["PROV_KB_U"],
+    "kbuild_build_host": e["PROV_KB_H"],
+    "date_utc": e["PROV_UTC"]
   },
   "artifacts": {
-    "linux": {"sha256": "$kernel_sha", "size": $kernel_size},
-    "stub_exe": {"sha256": "$stub_sha", "size": $stub_size}
+    "linux": {"sha256": e["PROV_KERNEL_SHA"], "size": int(e["PROV_KERNEL_SIZE"])},
+    "stub_exe": {"sha256": e["PROV_STUB_SHA"], "size": int(e["PROV_STUB_SIZE"])}
   },
   "reference": {
-    "historical_linux_sha256": "$REFERENCE_KERNEL_SHA",
-    "match": $([ "$kernel_sha" = "$REFERENCE_KERNEL_SHA" ] && echo true || echo false)
+    "historical_linux_sha256": e["PROV_REF_SHA"],
+    "match": e["PROV_KERNEL_SHA"] == e["PROV_REF_SHA"]
   }
 }
 json.dump(p, open(sys.argv[1], "w"), indent=2)
