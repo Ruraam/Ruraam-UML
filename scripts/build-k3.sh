@@ -116,7 +116,24 @@ make_args=(ARCH=um SUBARCH=arm64 LLVM=1
 if [ "$normalize" = 1 ]; then
 	# Defaults reproduce the historical K3-4 build stamp; each value can be
 	# overridden to test one variable at a time.
-	export KBUILD_BUILD_TIMESTAMP="${NORMALIZE_TIMESTAMP:-Sun Dec 20 20:03:47 UTC 2026}"
+	if [ "${NORMALIZE_DATE:-0}" = 1 ]; then
+		# Faking date keeps the two-pass UTS_VERSION structure of a real
+		# build (the temporary pass stays "# SMP "), unlike setting
+		# KBUILD_BUILD_TIMESTAMP, which fills the temporary pass too and
+		# grows linux_banner by 32 bytes.
+		mkdir -p "$out/norm-bin"
+		cat > "$out/norm-bin/date" <<EOS
+#!/bin/sh
+case "\$*" in
+""|"-u") echo "${NORMALIZE_DATE_STRING:-Sun Dec 20 20:03:47 UTC 2026}" ;;
+*) exec /bin/date "\$@" ;;
+esac
+EOS
+		chmod +x "$out/norm-bin/date"
+		export PATH="$out/norm-bin:$PATH"
+	else
+		export KBUILD_BUILD_TIMESTAMP="${NORMALIZE_TIMESTAMP:-Sun Dec 20 20:03:47 UTC 2026}"
+	fi
 	export KBUILD_BUILD_USER="${NORMALIZE_USER:-ruraam}"
 	export KBUILD_BUILD_HOST="${NORMALIZE_HOST:-build}"
 	export SOURCE_DATE_EPOCH="${NORMALIZE_EPOCH:-1797797027}"
