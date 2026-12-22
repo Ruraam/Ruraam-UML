@@ -258,39 +258,46 @@ Chaque `provenance.json` contient déjà : noyau et distribution de l'hôte, arc
 
 ### 14.4 Témoin x86-64 (GitHub Actions)
 
-Plusieurs runs du workflow `k-a1bis-witness.yml`, avec le NDK 27 vérifié et la configuration appliquée strictement. Le dernier (`51131183684`) fait quatre builds : deux bruts et deux normalisés (horodatage historique exact `Sun Dec 20 20:03:47 UTC 2026`, utilisateur `runner`, host `runnervmee2he`, `SOURCE_DATE_EPOCH` correspondant).
+Runs successifs de `k-a1bis-witness.yml` sur `ubuntu-latest`, NDK 27 vérifié, configuration stricte (`6cb0aed8…` reproduite octet pour octet à chaque fois). `stub_exe` vaut toujours `27273efe…0f55`, identique à l'historique.
 
-| | brut 1 | brut 2 | normalisé 1 | normalisé 2 | historique K3-4 |
-|---|---|---|---|---|---|
-| SHA-256 du noyau | `52023138…5427` | `7f88f70b…faa6` | `e663e9a2…b4ad` | `93ff90b3…06ea` | `63a15406…a0c9` |
-| Taille | 9 169 320 o | idem | idem | idem | idem |
-| `text`/`data`/`bss` | 6 823 768 / 1 573 344 / 629 004 | idem | idem | idem | idem |
-| `.config` | `6cb0aed8…1ddb` | idem | idem | idem | `6cb0aed8…1ddb` |
-| `stub_exe` | `27273efe…0f55` | idem | idem | idem | `27273efe…0f55` |
+| Run | Normalisation | Noyau build 1 | Noyau build 2 | Paire identique |
+|---|---|---|---|---|
+| `51109297740` | aucune | `6204b274…` | `c5a7f7c3…` | non |
+| `51126336159` | `KBUILD_BUILD_TIMESTAMP` | `c3594d74…` | `dfcdedc6…` | non |
+| `51138189380` | timestamp + `-ffile-prefix-map` + `-fdebug-prefix-map` | `f91d0109…` | `f91d0109…` | **oui** |
+| `51142553111` | timestamp + `-fdebug-prefix-map` seul | `f13b1f67…` | `f13b1f67…` | **oui** |
+| `51150377044` | faux `date` + `-fdebug-prefix-map` seul | `c5fe36aa…` | `f973b97a…` | non |
 
-**VÉRIFIÉ** :
+**Identité de paire** : elle est obtenue quand l'horodatage est fixé par `KBUILD_BUILD_TIMESTAMP`. Mais cette méthode n'est pas neutre (§ ci-dessous). Avec un faux `date`, qui conserve la structure réelle des deux passes de `UTS_VERSION`, toutes les sections sont identiques entre les deux builds **sauf `.init.ramfs`** : les trois en-têtes cpio de l'initramfs portent l'heure de création des fichiers et diffèrent de quelques minutes. `.text`, `.rodata` et `.data` sont identiques.
 
-- la configuration cible est reproduite **octet pour octet** sur un hôte x86-64 avec le NDK 27, et le stub est identique au binaire historique ;
-- la taille et les sections (`text`/`data`/`bss`) sont exactement celles de l'historique ;
-- **build brut contre historique** : `.text`, `.init.text`, `.exit.text`, `.eh_frame`, `.notes`, `.got`, `__param` et `.eh_frame_hdr` sont identiques. Seuls `.rodata` et `.data` diffèrent. Le diff de `.rodata` par blocs de 64 octets donne 17 609 blocs identiques sur 17 610 : un seul bloc diffère, celui de la chaîne d'horodatage. `.data` diffère de 20 octets, la note GNU Build ID logée à l'offset `0x6d0210` ;
-- **paire normalisée** : toutes les sections sont identiques sauf `.data`, encore les 20 octets du Build ID. Le Build ID est calculé par LLD sur le contenu non strippé, qui contient les chemins absolus de debug : c'est la dernière source de non-déterminisme entre deux builds par ailleurs identiques ;
-- **normalisé contre historique** : le noyau normalisé n'est pas identique à l'historique. `.text` diffère de 353 octets répartis en 199 petits groupes, cohérents avec un décalage de 32 octets de données référencées (exemple : `add x1, x1, #0x340` contre `#0x320`), et `.rodata` diffère. `.eh_frame`, `.notes`, `.got` et `.exit.text` restent identiques ;
-- plusieurs runs donnent des hashes différents (`13fd7745…`/`52af82f0…`, `6204b274…`/`c5a7f7c3…`, `c3594d74…`/`dfcdedc6…`), ce qui confirme la variabilité d'horodatage entre runs.
+**Attribution des 353 octets de `.text` (prouvée)** : en comparant les `System.map` brut et normalisé, le seul décalage commence entre `linux_proc_banner` (+0) et `exitcode_proc_ops` (+32). La chaîne `linux_banner` est `… # SMP \n` dans un build brut, `… # SMP Sun Dec 20 20:03:47 UTC 2026\n` dans un build normalisé par `KBUILD_BUILD_TIMESTAMP` : fixer cette variable remplit aussi la passe **temporaire** de `UTS_VERSION`, ce qu'un build réel ne fait pas (`init/Makefile:33-38`). Le désassemblage comparatif ne montre que des champs d'immédiat d'adresse (par exemple `raw_verify_header` référençant `ethtool_stats_keys`, décalé de 32 octets) et aucune instruction différente. **Cause nommée : la méthode de normalisation, pas le noyau historique.** Pistes écartées : compilateur, configuration, patch, utilisateur/hostname (identiques), format de l'horodatage.
 
-**Attribution** : l'écart entre deux builds est dominé par l'horodatage, puis par le Build ID. L'écart résiduel avec l'historique après normalisation n'est **pas attribué** : il pourrait venir de l'ordre des objets, d'un état de source non enregistré ou d'un chemin de build différent. Aucune conclusion n'est tirée sans une comparaison objet par objet.
+**`-ffile-prefix-map` n'est pas neutre** : il canonicalise 60 chaînes `./include/...` en `include/...`, soit 120 octets, et `.rodata` rétrécit de 128 octets. Un `-fdebug-prefix-map` seul ne touche pas `__FILE__` et conserve la taille et les 60 chaînes.
 
-**Référence historique utilisée** : `/root/work/b18/k3/linux` (`63a15406…`), vérifiée. La copie `/root/work/bkernel-uml/kernels/K3/linux` a été modifiée par un autre processus pendant la session ; elle n'est plus une référence fiable et n'a pas été touchée.
+**Comparaison à l'historique** : le binaire de référence `63a15406…` n'est plus disponible localement : les deux copies de travail ont été écrasées par un autre processus pendant la session. Les hashes de sections relevés avant cette perte restent la référence :
 
-**Pour obtenir deux builds strictement identiques** : il faut fixer le chemin absolu de l'arbre source (ou passer `-ffile-prefix-map`/`-fdebug-prefix-map`, ce qui est une option de compilation à décider explicitement). La normalisation d'environnement seule ne suffit pas.
+| Section | Historique `63a15406…` | Build faux `date` (`c5fe36aa…`) |
+|---|---|---|
+| `.text` | `691484c5…` | identique |
+| `.rodata` | `4e260e49…` | identique |
+| `.data` | `1cb14aec…` | identique |
+| `.init.text` | `77d06d0d…` | identique |
+| `.exit.text` | `ba82371c…` | identique |
+| `.eh_frame` | `23da64c5…` | identique |
+| `.notes` | `8f5006f4…` | identique |
+| `__param` | `4841b0d8…` | identique |
+| `.got` | `1d5333f7…` | identique |
+| `.eh_frame_hdr` | `514ff709…` | identique |
+| `.init.ramfs` | non relevé | `d4a67c28…` (build 1), `caa1ea11…` (build 2) |
 
-Ce témoin ne remplace pas les deux builds de l'i7-860 exigés par le lot.
+Toutes les sections relevées de l'historique coïncident avec le build normalisé par faux `date`, sauf `.init.ramfs` non comparable. L'identité binaire exacte avec `63a15406…` n'est **pas** revendiquée : elle n'est pas vérifiée, et le binaire de référence n'est plus là pour la vérifier.
 
 ### 14.5 Verdicts K-A1bis
 
 | | Verdict |
 |---|---|
-| (a) reproductibilité entre les deux builds i7-860 | **EN ATTENTE** — accès à l'i7-860 non disponible. Le témoin x86-64 montre deux paires non identiques (brute et normalisée), cette dernière ne différant que par le Build ID dérivé des chemins. |
-| (b) fidélité à `63a15406…a0c9` | **EN ATTENTE** pour le verdict du lot. Témoin x86-64 : configuration et stub identiques, toutes les sections identiques sauf `.rodata` (horodatage) et `.data` (Build ID) pour le build brut ; identité binaire non atteinte. |
+| (a) reproductibilité entre les deux builds i7-860 | **EN ATTENTE** — i7-860 inaccessible. Témoin x86-64 : paire bit à bit identique si l'on fixe `KBUILD_BUILD_TIMESTAMP` (mais la bannière est altérée) ; toutes sections identiques sauf `.init.ramfs` avec un faux `date` (méthode neutre). |
+| (b) fidélité à `63a15406…a0c9` | **EN ATTENTE** pour le verdict du lot. Témoin x86-64 : configuration et stub identiques ; toutes les sections historiques relevées sont reproduites sauf `.init.ramfs` ; identité binaire exacte non prouvée. |
 | (c) équivalence fonctionnelle | **PROTOCOLE SEULEMENT**, §9 |
 
 Rien n'est revendiqué avant les résultats de l'i7-860. Décision finale à Rom.
