@@ -260,7 +260,10 @@ json.dump(p, open(sys.argv[1], "w"), indent=2)
 open(sys.argv[1], "a").write("\n")
 PY
 
-sha256sum linux arch/um/kernel/skas/stub_exe .config > "$out/SHA256SUMS"
+cp -f linux "$out/linux"
+cp -f arch/um/kernel/skas/stub_exe "$out/stub_exe"
+cp -f .config "$out/.config"
+( cd "$out" && sha256sum linux stub_exe .config > SHA256SUMS )
 
 echo "kernel: $kernel_sha ($kernel_size bytes)"
 echo "stub:   $stub_sha ($stub_size bytes)"
