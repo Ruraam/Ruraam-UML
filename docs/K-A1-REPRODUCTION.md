@@ -252,7 +252,11 @@ Interprétation prévue :
 
 Chaque `provenance.json` contient déjà : noyau et distribution de l'hôte, architecture, nombre de CPU, locale, versions de make, binutils `ld`, pahole, python, flex, bison, bc, patch, clang et LLD, parallélisme `-j`, horodatage et variables de normalisation. Les artefacts bruts et normalisés restent dans des répertoires distincts.
 
-### 14.3 Verdicts K-A1bis
+### 14.3 Corrections du script en K-A1bis
+
+- `8bb6eb1` : `--src`, `--out` et `--ndk` sont canonicalisés en chemins absolus avant que `make` n'entre dans l'arbre source. Le premier run témoin (`51103583132`) a échoué avec `C compiler 'out1/clang-no-pie' not found` : `CC` était un chemin relatif résolu depuis `src1`, pas depuis le répertoire d'invocation. Aucune autre modification n'a été faite ; le correctif ne change ni code ni configuration du noyau.
+
+### 14.4 Verdicts K-A1bis
 
 | | Verdict |
 |---|---|
