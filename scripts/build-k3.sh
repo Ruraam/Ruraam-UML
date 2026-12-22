@@ -114,10 +114,12 @@ make_args=(ARCH=um SUBARCH=arm64 LLVM=1
 	CC="$wrapper" HOSTCC="${HOSTCC_CMD:-clang}" HOSTCXX="${HOSTCXX_CMD:-clang++}")
 
 if [ "$normalize" = 1 ]; then
-	export KBUILD_BUILD_TIMESTAMP="2026-12-20 20:03:47 UTC"
-	export KBUILD_BUILD_USER=ruraam
-	export KBUILD_BUILD_HOST=build
-	export SOURCE_DATE_EPOCH=1797797027
+	# Defaults reproduce the historical K3-4 build stamp; each value can be
+	# overridden to test one variable at a time.
+	export KBUILD_BUILD_TIMESTAMP="${NORMALIZE_TIMESTAMP:-2026-12-20 20:03:47 UTC}"
+	export KBUILD_BUILD_USER="${NORMALIZE_USER:-ruraam}"
+	export KBUILD_BUILD_HOST="${NORMALIZE_HOST:-build}"
+	export SOURCE_DATE_EPOCH="${NORMALIZE_EPOCH:-1797797027}"
 fi
 
 make "${make_args[@]}" olddefconfig

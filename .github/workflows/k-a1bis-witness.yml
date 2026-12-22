@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   witness:
-    name: Two independent K3-4 builds on x86-64
+    name: Two raw and two normalized K3-4 builds on x86-64
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -41,6 +41,20 @@ jobs:
           repository: zalexdev/linux-um-arm64
           ref: 32e5e10b81d8882bdaf77b71e4106a941840c750
           path: src2
+
+      - name: Checkout pinned linux-um-arm64 (normalized build 1)
+        uses: actions/checkout@v4
+        with:
+          repository: zalexdev/linux-um-arm64
+          ref: 32e5e10b81d8882bdaf77b71e4106a941840c750
+          path: src3
+
+      - name: Checkout pinned linux-um-arm64 (normalized build 2)
+        uses: actions/checkout@v4
+        with:
+          repository: zalexdev/linux-um-arm64
+          ref: 32e5e10b81d8882bdaf77b71e4106a941840c750
+          path: src4
 
       - name: Install build dependencies
         run: |
@@ -68,11 +82,30 @@ jobs:
         run: |
           scripts/build-k3.sh --src src2 --out out2 --ndk android-ndk-r27 --jobs "$(nproc)"
 
-      - name: Compare the two builds
+      - name: Build 3 (normalized)
+        env:
+          NDK_ARCHIVE_SHA256: 2f17eb8bcbfdc40201c0b36e9a70826fcd2524ab7a2a235e2c71186c302da1dc
+          NORMALIZE_USER: runner
+          NORMALIZE_HOST: runnervmee2he
         run: |
-          echo "build 1:"; cat out1/SHA256SUMS
-          echo "build 2:"; cat out2/SHA256SUMS
-          sha256sum out1/linux out2/linux
+          scripts/build-k3.sh --src src3 --out out3 --ndk android-ndk-r27 --jobs "$(nproc)" --normalize
+
+      - name: Build 4 (normalized)
+        env:
+          NDK_ARCHIVE_SHA256: 2f17eb8bcbfdc40201c0b36e9a70826fcd2524ab7a2a235e2c71186c302da1dc
+          NORMALIZE_USER: runner
+          NORMALIZE_HOST: runnervmee2he
+        run: |
+          scripts/build-k3.sh --src src4 --out out4 --ndk android-ndk-r27 --jobs "$(nproc)" --normalize
+
+      - name: Compare the builds
+        run: |
+          for n in 1 2 3 4; do echo "build $n:"; cat out$n/SHA256SUMS; done
+          sha256sum out1/linux out2/linux out3/linux out4/linux
+          echo "normalized pair identical?"
+          cmp -s out3/linux out4/linux && echo YES || echo NO
+          echo "normalized build against the historical K3-4 binary:"
+          echo "63a154068fb11a29bbea075607f76191a0372485bb6b55bb7f7f9faad7f8a0c9  out3/linux" | sha256sum -c - || true
 
       - name: Upload raw artifacts
         uses: actions/upload-artifact@v4
@@ -81,4 +114,6 @@ jobs:
           path: |
             out1/
             out2/
+            out3/
+            out4/
           if-no-files-found: error
