@@ -120,6 +120,15 @@ if [ "$normalize" = 1 ]; then
 	export KBUILD_BUILD_USER="${NORMALIZE_USER:-ruraam}"
 	export KBUILD_BUILD_HOST="${NORMALIZE_HOST:-build}"
 	export SOURCE_DATE_EPOCH="${NORMALIZE_EPOCH:-1797797027}"
+	# Neutralize the absolute source path in debug info and __FILE__ macros.
+	# -ffile-prefix-map implies the macro and debug maps; -fdebug-prefix-map
+	# is passed explicitly so the debug mapping is stated, not implied.
+	norm_from="${NORMALIZE_PREFIX_FROM:-$src}"
+	norm_to="${NORMALIZE_PREFIX_TO:-/build/ruraam-uml}"
+	norm_flags="-ffile-prefix-map=$norm_from=$norm_to -fdebug-prefix-map=$norm_from=$norm_to"
+	export KCFLAGS="$norm_flags ${KCFLAGS:-}"
+	export KAFLAGS="$norm_flags ${KAFLAGS:-}"
+	export KCPPFLAGS="$norm_flags ${KCPPFLAGS:-}"
 fi
 
 make "${make_args[@]}" olddefconfig
@@ -152,6 +161,13 @@ grep -q '^CONFIG_HZ=100$' .config || die "HZ is not 100"
 
 # --- build -------------------------------------------------------------------
 make "${make_args[@]}" KBUILD_LDFLAGS="-z norelro" -j"$jobs" linux
+
+if [ "$normalize" = 1 ]; then
+	# Prove the prefix maps covered every target object: the source path must
+	# not survive in any object or in the linked kernel.
+	escaped=$( { find . -name '*.o' -print0 | xargs -0 grep -a -l -F -- "$src" 2>/dev/null || true; grep -a -l -F -- "$src" vmlinux 2>/dev/null || true; } | head -20)
+	[ -z "$escaped" ] || die "normalization missed the source path in: $escaped"
+fi
 
 "$strip_tool" linux
 readelf -h linux | grep -q 'Type:.*EXEC' || die "kernel is not ET_EXEC"
@@ -265,7 +281,8 @@ PY
 cp -f linux "$out/linux"
 cp -f arch/um/kernel/skas/stub_exe "$out/stub_exe"
 cp -f .config "$out/.config"
-( cd "$out" && sha256sum linux stub_exe .config > SHA256SUMS )
+cp -f System.map "$out/System.map"
+( cd "$out" && sha256sum linux stub_exe .config System.map > SHA256SUMS )
 
 echo "kernel: $kernel_sha ($kernel_size bytes)"
 echo "stub:   $stub_sha ($stub_size bytes)"
