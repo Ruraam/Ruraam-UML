@@ -1,0 +1,30 @@
+name: critical-options
+
+on:
+  push:
+    paths:
+      - "configs/critical-options/**"
+      - "scripts/check-critical-options.sh"
+      - "tests/test-check-critical-options.sh"
+      - ".github/workflows/critical-options.yml"
+  pull_request:
+    paths:
+      - "configs/critical-options/**"
+      - "scripts/check-critical-options.sh"
+      - "tests/test-check-critical-options.sh"
+      - ".github/workflows/critical-options.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checker-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run checker tests
+        run: sh tests/test-check-critical-options.sh
+      - name: Shell syntax check
+        run: |
+          sh -n scripts/check-critical-options.sh
+          sh -n tests/test-check-critical-options.sh
