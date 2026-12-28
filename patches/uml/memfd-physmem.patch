@@ -89,6 +89,7 @@ index 72f302f..eb9b692 100644
  	err = os_set_exec_close(fd);
  	if (err < 0) {
 @@ -226,7 +265,7 @@ void __init check_tmpexec(void)
+ void __init check_tmpexec(void)
  {
  	void *addr;
 -	int err, fd = create_tmp_file(UM_KERN_PAGE_SIZE);
@@ -96,4 +97,3 @@ index 72f302f..eb9b692 100644
  
  	addr = mmap(NULL, UM_KERN_PAGE_SIZE,
  		    PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE, fd, 0);
- 
