@@ -96,6 +96,9 @@ Preuve dans l'arbre épinglé :
 4. `arch/um/os-Linux/skas/process.c::userspace_tramp()` obtient
    `init_data.stub_code_fd` et `init_data.stub_data_fd` par deux appels à
    `phys_mapping()`. Les deux correspondent donc au FD de physmem.
+   `arch/um/os-Linux/file.c::os_set_exec_close()`, appelé par
+   `create_mem_file()`, effectue explicitement
+   `fcntl(fd, F_SETFD, FD_CLOEXEC)`.
    Avant `execveat`, la fonction applique `FD_CLOEXEC` à tous les FD
    (via `close_range(..., CLOSE_RANGE_CLOEXEC)` ou
    `cloexec_all_fds()`), puis exécute explicitement
