@@ -103,9 +103,12 @@ Preuve dans l'arbre épinglé :
    proviennent du même `physmem_fd`, cette opération retire CLOEXEC du
    descripteur nécessaire au stub avant l'`execveat` de `stub_exe_fd`.
 5. `arch/um/kernel/skas/stub_exe.c::real_init()` mappe le code et les données
-   depuis ces FD, puis ferme le FD mémoire après les mappings (par
-   `close_range` en mode seccomp lorsque disponible, sinon par `close`).
-   Le mapping reste adossé au fichier même après fermeture du FD.
+   depuis ces FD. En mode seccomp, il ferme ensuite les descripteurs mémoire
+   après les mappings (par `close_range` lorsque disponible, sinon par
+   `close`). Dans le chemin ptrace, ce bloc de fermeture n'est pas exécuté :
+   le FD hérité reste ouvert pendant la vie du stub. Dans les deux cas, le
+   `execveat` initial a déjà eu lieu après la remise à zéro de CLOEXEC.
+   Les mappings restent adossés au fichier même après fermeture du FD.
 
 En mode seccomp, `arch/um/os-Linux/skas/process.c::wait_stub_done_seccomp()`
 transmet également les FD de syscall via `SCM_RIGHTS`. Le drapeau
