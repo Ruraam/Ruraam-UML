@@ -70,7 +70,7 @@ même binaire patché.
 Le patch passe un paramètre à `create_tmp_file()` pour que
 `check_tmpexec()` continue explicitement à créer un fichier temporaire
 historique : ce test doit vérifier l'exécution depuis le répertoire temporaire,
-pas depuis un memfd de données non exécutable.
+pas depuis un autre type de backing : ce test valide le chemin tempfile dont dépendent le repli du stub et le chemin historique.
 
 Note de journalisation : `create_mem_file()` sert aussi au test d'une page
 dans `can_drop_memory()` (`arch/um/os-Linux/process.c`). La ligne
@@ -222,7 +222,9 @@ latence, de boot, de batterie ou de durée de vie flash n'est présumé.
 ## 7. Protocole A/B proposé pour la tranche C
 
 Cette section est un protocole futur, pas une action autorisée dans la tranche A.
-La mesure et l'intégration APKarchy exigent chacune leur GO distinct de Rom.
+La tranche B (intégration CI APKarchy) précède la tranche C (mesure A/B) et
+requiert son GO distinct. Les critères chiffrés ci-dessous servent à décider
+l’adoption après la mesure C ; ils ne sont pas une porte préalable à B.
 
 ### Variables contrôlées
 
@@ -267,7 +269,7 @@ La mesure et l'intégration APKarchy exigent chacune leur GO distinct de Rom.
 
 ### Critères Go / No-Go proposés
 
-**GO pour envisager la tranche B / intégration séparée uniquement si :**
+**Critères d’adoption après la mesure C (ils ne conditionnent pas l’exécution de B) :**
 
 - 10/10 démarrages B atteignent `guest-ready`, 10/10 arrêts sont propres,
   sans crash ni kill LMK ;
@@ -318,6 +320,7 @@ consommateur n'ont été effectués.
 
 ## 9. Porte suivante
 
-Cette branche attend la relecture Muse. La tranche B, la mesure C et
-l'intégration APKarchy restent bloquées jusqu'aux GO distincts de Rom. Aucun
-autre lot n'est engagé.
+Relecture Muse effectuée : aucun bloquant statique, réserves documentaires
+mineures corrigées dans la tranche B. La tranche B (intégration CI APKarchy)
+précède la tranche C (mesure A/B), laquelle attend un GO distinct de Rom.
+Aucun autre lot n'est engagé.
