@@ -53,3 +53,45 @@ not-set, module downgrade, wrong numeric value, total absence, missing
 files, empty and malformed lists, and the shipped K5 list against itself
 with and without `CONFIG_HOSTFS`. CI runs it whenever the checker, the
 lists, or the tests change (`.github/workflows/critical-options.yml`).
+
+## CI workflow to add
+
+The GitHub integration used to land this lot cannot write files under
+`.github/workflows/` (403 on tree creation), so the workflow below is
+recorded here verbatim, ready to be added as
+`.github/workflows/critical-options.yml` by whoever holds workflow
+permission. Until then, the checker tests run locally and in consumer
+builds; no CI in this repository runs them yet.
+
+```yaml
+name: critical-options
+
+on:
+  push:
+    paths:
+      - "configs/critical-options/**"
+      - "scripts/check-critical-options.sh"
+      - "tests/test-check-critical-options.sh"
+      - ".github/workflows/critical-options.yml"
+  pull_request:
+    paths:
+      - "configs/critical-options/**"
+      - "scripts/check-critical-options.sh"
+      - "tests/test-check-critical-options.sh"
+      - ".github/workflows/critical-options.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checker-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run checker tests
+        run: sh tests/test-check-critical-options.sh
+      - name: Shell syntax check
+        run: |
+          sh -n scripts/check-critical-options.sh
+          sh -n tests/test-check-critical-options.sh
+```
