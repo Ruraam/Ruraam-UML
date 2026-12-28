@@ -96,3 +96,4 @@ index 72f302f..eb9b692 100644
  
  	addr = mmap(NULL, UM_KERN_PAGE_SIZE,
  		    PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE, fd, 0);
+ 
