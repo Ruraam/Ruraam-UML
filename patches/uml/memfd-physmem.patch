@@ -10,7 +10,7 @@ is size-sealed (SHRINK/GROW) after sizing; check_tmpexec remains on the
 historical executable-tempfile path. No F_SEAL_WRITE is applied.
 
 diff --git a/arch/um/os-Linux/mem.c b/arch/um/os-Linux/mem.c
-index 72f302f..afeef2b 100644
+index 72f302f..eb9b692 100644
 --- a/arch/um/os-Linux/mem.c
 +++ b/arch/um/os-Linux/mem.c
 @@ -14,6 +14,7 @@
@@ -22,15 +22,15 @@ index 72f302f..afeef2b 100644
  #include <kern_util.h>
  #include <os.h>
 @@ -180,11 +181,46 @@ out:
- 
+
  #define TEMPNAME_TEMPLATE "/vm_file-XXXXXX"
- 
+
 -static int __init create_tmp_file(unsigned long long len)
 +static int __init create_tmp_file(unsigned long long len, int try_memfd)
  {
  	int fd, err;
  	char zero;
- 
+
 +	if (try_memfd) {
 +		const char *file_override = getenv("UML_PHYSMEM_FILE");
 +
@@ -65,27 +65,27 @@ index 72f302f..afeef2b 100644
 +			os_info("UML_PHYSMEM_FILE is non-empty; using temporary-file backing\n");
 +		}
 +	}
-+
+
  	fd = make_tempfile(TEMPNAME_TEMPLATE);
  	if (fd < 0)
  		exit(1);
 @@ -206,6 +242,9 @@ static int __init create_tmp_file(unsigned long long len)
  		exit(1);
  	}
- 
+
 +	if (try_memfd)
 +		os_info("UML memory backing: temporary file size=%llu (tempdir=%s)\n",
 +			len, tempdir);
  	return fd;
  }
- 
+
 @@ -213,7 +252,7 @@ int __init create_mem_file(unsigned long long len)
  {
  	int err, fd;
- 
+
 -	fd = create_tmp_file(len);
 +	fd = create_tmp_file(len, 1);
- 
+
  	err = os_set_exec_close(fd);
  	if (err < 0) {
 @@ -226,7 +265,7 @@ void __init check_tmpexec(void)
@@ -93,6 +93,6 @@ index 72f302f..afeef2b 100644
  	void *addr;
 -	int err, fd = create_tmp_file(UM_KERN_PAGE_SIZE);
 +	int err, fd = create_tmp_file(UM_KERN_PAGE_SIZE, 0);
- 
+
  	addr = mmap(NULL, UM_KERN_PAGE_SIZE,
  		    PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE, fd, 0);
