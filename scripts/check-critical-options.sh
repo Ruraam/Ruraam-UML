@@ -46,7 +46,9 @@ while IFS= read -r line || [ -n "$line" ]; do
             ;;
     esac
     checked=$((checked + 1))
-    if ! grep -Fxq -- "$line" "$config"; then
+    # No grep "--" separator: not guaranteed by POSIX grep, and unneeded
+    # here since accepted lines always start with CONFIG_, never a dash.
+    if ! grep -Fxq "$line" "$config"; then
         echo "MISSING $line (not in $config)" >&2
         # Show what the .config says about this option, if anything, so the
         # failure names the downgrade instead of just the absence.
