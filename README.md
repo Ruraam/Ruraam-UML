@@ -12,6 +12,19 @@ does not depend on those applications to work. Any consumer-specific
 need goes through a documented generic mechanism, or stays in the
 application.
 
+## K5 stable kernel release
+
+The K5 kernel is the current stable reference, qualified on Galaxy
+S24+ (Exynos 2400, Android 16) with Debian 13 and Arch ARM64 guests,
+Btrfs rootfs, 4 vCPUs and seccomp mode. It is published as a pinned
+release so consumers download and reuse it instead of rebuilding:
+[k5-uml-arm64](https://github.com/Ruraam/Ruraam-UML/releases/tag/k5-uml-arm64)
+(kernel, stub, K5.config and SHA256SUMS).
+
+- Source base: zalexdev/linux-um-arm64@32e5e10b81d8882bdaf77b71e4106a941840c750
+- libuml-k5.so SHA-256: e52578602121e0db60789f25a378acfefd41fc620d324bc8c460af2c5877a898
+- libumlstub-k5.so SHA-256: 2fe92cfd72e82f6eb37c5647fcbc63472e750ec210f0fda404d0ea94c3a72d24
+
 ## Goals
 
 - Distribution independence: ARM64 multi-distribution compatibility,
