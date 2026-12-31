@@ -2,6 +2,14 @@
   <img src="assets/ruraam-uml-logo.svg" width="500" alt="ruraam-uml logo">
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Kernel-Linux_UML-E5B95C?style=flat-square&logo=linux&logoColor=white" alt="Linux UML">
+  <img src="https://img.shields.io/badge/Arch-ARM64-7ED3A5?style=flat-square" alt="ARM64">
+  <img src="https://img.shields.io/badge/Android-no_root-E5B95C?style=flat-square&logo=android&logoColor=white" alt="Android no root">
+  <img src="https://img.shields.io/badge/KVM-not_required-7ED3A5?style=flat-square" alt="No KVM">
+  <img src="https://img.shields.io/badge/Stable-K5-E5B95C?style=flat-square" alt="K5 stable">
+</p>
+
 ---
 
 *[Version française](README.fr.md)*
