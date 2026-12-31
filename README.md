@@ -1,4 +1,6 @@
-# Ruraam-UML
+<p align="center">
+  <img src="assets/ruraam-uml-logo.svg" width="500" alt="ruraam-uml logo">
+</p>
 
 *[Version française](README.fr.md)*
 
