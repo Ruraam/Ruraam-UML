@@ -2,6 +2,8 @@
   <img src="assets/ruraam-uml-logo.svg" width="500" alt="ruraam-uml logo">
 </p>
 
+---
+
 *[Version française](README.fr.md)*
 
 An independent project: an ARM64 Linux User-Mode Linux (UML) kernel
